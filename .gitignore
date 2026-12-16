@@ -1,0 +1,6 @@
+__pycache__/
+*.exe
+*.pyc
+*.hex
+*.zip
+*.vfp

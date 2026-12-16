@@ -1,0 +1,31 @@
+{
+  "release": "DeathAdderV3-Wired-00B2-v1.03.00-r4",
+  "official": {
+    "name": "DeathAdderV3_00B2_FirmwareUpdater_v1.02.00_r1.exe",
+    "bytes": 14040312,
+    "sha256": "d71637d12aa8b0d29ad6e4f359746823b6c8288b08df22865c69749a2d5a04de"
+  },
+  "modes": {
+    "livehook": {
+      "patch": "livehook.vfp",
+      "patch_bytes": 34503,
+      "patch_sha256": "e7ecb52ca488b3aee732171a4e4fa0c1483715f41361ac53dc66326e09196810",
+      "output": "DeathAdderV3_00B2_v1.03.00_livehook.exe",
+      "output_bytes": 14030689,
+      "output_sha256": "42654b6ff0c62bd8df5292149dce7821f76c1fbd00a703c5589289a75f6c2315"
+    },
+    "rollback": {
+      "patch": "rollback.vfp",
+      "patch_bytes": 7260,
+      "patch_sha256": "8b1170d0b02d6aa3906a756bf0c744da27986240e3822bde2f43c932102c54ff",
+      "output": "DeathAdderV3_00B2_StockRollback_v1.02.00_r1.exe",
+      "output_bytes": 14030316,
+      "output_sha256": "622fc3bc4c77630735fe3f4ab7b4077c156552423429264bf1a69c78582cc2ca"
+    }
+  },
+  "asset": {
+    "name": "DeathAdderV3-Wired-00B2-v1.03.00-r4-patches.zip",
+    "bytes": 41738,
+    "sha256": "3aeb06c24dabc2b360a67ea64415a233520c84e8e718241dbafff88578c4511b"
+  }
+}

@@ -1,2 +1,40 @@
-# DeathAdderV3WiredFirmwareTools
-Model-specific offline firmware patch tools for Razer DeathAdder V3 Wired (00B2). No vendor binaries.
+# DeathAdder V3 Wired Firmware Tools
+
+**仅适用于炼狱蝰蛇 V3 有线版（RZ01-04640 / PID 00B2）。** 不是 V3 Pro、V3 HyperSpeed、V4 或其他无线型号。这个仓库没有毒蝰固件、无线接收器补丁或雷蛇原装升级器。
+
+[打开 v1.03.00 r4 实验发布](https://github.com/qimosakuyu/DeathAdderV3WiredFirmwareTools/releases/tag/v1.03.00-r4) · [雷蛇官方输入下载页](https://mysupport.razer.com/app/answers/detail/a_id/13817) · [RazerConfig 各选项说明](https://github.com/qimosakuyu/RazerConfig/releases/tag/v1.0.3#高级传感器逐档说明)
+
+## 有线版专属功能与取舍
+
+| 功能 | 有什么用 | 注意什么 |
+|---|---|---|
+| 20K 传感器配置 | 提供高采样配方，适合比较快速移动与起手 | 指的是传感器配置，不是 USB 20K，也未确认每种表面均稳定。 |
+| Motion Sync 默认为关 | 给你一个不启用动作同步的对照；兼容软件可按读回切换 | 曲线和手感可能不同，不能承诺固定延迟收益。 |
+| Livehook | 通过兼容配置软件实时调已识别的传感器预设，不是每次调参都得刷机 | 只用读回有效的预设；别把软件里的所有高级项都当成此机型支持。 |
+| USB 挂起/恢复后重放 | 传感器重新初始化后尝试恢复已登记的设置 | 这是运行时恢复，不是断电永久保存；有线休眠、恢复与失败行为仍待实机确认。 |
+| r4 错误保护 | 区分合法读值与 SPI 失败，核对恢复 Bank 0 的结果，失败不当作写成 | 离线通过不等于刷机后无异常。没有无线槽位、接收器灯效、低电量或 RF 功能。 |
+
+**这是实验补丁，不是帧同步版本。** 尚未验证真机刷写、USB 挂起唤醒、长时间追踪或是否接受原厂降级。不要用于唯一可用鼠标。遇到刷写失败不要连续重试。
+
+## 下载与离线生成
+
+从上方雷蛇官方支持页下载 `DeathAdderV3_00B2_FirmwareUpdater_v1.02.00_r1.exe`，然后下载对应 Release 的补丁 ZIP 与 `apply_firmware_patch.py`。把三者放同一目录，执行：
+
+```powershell
+py -3 -B .\apply_firmware_patch.py ".\DeathAdderV3-Wired-00B2-v1.03.00-r4-patches.zip" ".\DeathAdderV3_00B2_FirmwareUpdater_v1.02.00_r1.exe" livehook .
+```
+
+如需离线合成回退候选，把 `livehook` 替换为 `rollback`。脚本只校验输入、生成并核对一个新文件，**不会启动升级器、刷机或覆盖已有文件**。回退候选的原厂载荷离线核对一致，不保证设备接受降级。
+
+| 内容 | 字节 | SHA-256 |
+|---|---:|---|
+| 官方输入 | 14,040,312 | `d71637d12aa8b0d29ad6e4f359746823b6c8288b08df22865c69749a2d5a04de` |
+| 机型专用补丁 ZIP | 41,738 | `3aeb06c24dabc2b360a67ea64415a233520c84e8e718241dbafff88578c4511b` |
+| 离线合成的 Livehook 更新器 | 14,030,689 | `42654b6ff0c62bd8df5292149dce7821f76c1fbd00a703c5589289a75f6c2315` |
+| 离线合成的回退候选 | 14,030,316 | `622fc3bc4c77630735fe3f4ab7b4077c156552423429264bf1a69c78582cc2ca` |
+
+## 源码与复现
+
+`build_dav3_v10300.py` 是有线版构建器，`build_dav3_rollback.py` 是回退候选构建器。两者只依赖 Python 标准库。开发者可安装 `requirements-dev.txt` 中的 Capstone，然后运行 `py -3 -B test_dav3_builders.py <官方升级器路径>`。测试使用临时副本，不执行升级器或访问鼠标。
+
+已重跑 **196 项离线检查**。此仓库只发布自有工具源码和差分补丁，不分发厂商固件或合成更新器。
