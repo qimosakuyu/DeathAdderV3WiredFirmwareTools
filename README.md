@@ -2,7 +2,7 @@
 
 **仅适用于炼狱蝰蛇 V3 有线版（RZ01-04640 / PID 00B2）。** 不是 V3 Pro、V3 HyperSpeed、V4 或其他无线型号。这个仓库没有毒蝰固件、无线接收器补丁或雷蛇原装升级器。
 
-[离线构建步骤](#下载与离线生成) · [旧版补丁归档 (ViperFirmwareTools)](https://github.com/qimosakuyu/ViperFirmwareTools/releases/tag/dav3-v1.03.00-r4) · [雷蛇官方输入下载页](https://mysupport.razer.com/app/answers/detail/a_id/13817) · [RazerConfig 各选项说明](https://github.com/qimosakuyu/RazerConfig/blob/main/README.md#高级传感器逐档说明)
+[离线构建步骤](#下载与离线生成) · [旧版补丁归档 (ViperV3ProFirmwareTools)](https://github.com/qimosakuyu/ViperV3ProFirmwareTools/releases/tag/dav3-v1.03.00-r4) · [雷蛇官方输入下载页](https://mysupport.razer.com/app/answers/detail/a_id/13817) · [RazerConfig 各选项说明](https://github.com/qimosakuyu/RazerConfig/blob/main/README.md#高级传感器逐档说明)
 
 ## 有线版专属功能与取舍
 
