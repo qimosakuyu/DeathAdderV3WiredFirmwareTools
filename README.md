@@ -38,3 +38,9 @@ py -3 -B .\apply_firmware_patch.py ".\DeathAdderV3-Wired-00B2-v1.03.00-r4-patche
 `build_dav3_v10300.py` 是有线版构建器，`build_dav3_rollback.py` 是回退候选构建器。两者只依赖 Python 标准库。开发者可安装 `requirements-dev.txt` 中的 Capstone，然后运行 `py -3 -B test_dav3_builders.py <官方升级器路径>`。测试使用临时副本，不执行升级器或访问鼠标。
 
 已重跑 **196 项离线检查**。此仓库只发布自有工具源码和差分补丁，不分发厂商固件或合成更新器。
+
+<!-- BILINGUAL_GUIDE_LINK -->
+## 中英使用说明与功能详解 / Bilingual Usage & Feature Guide
+
+- 完整功能开/关对比、专业术语说明、大白话解读及中英使用步骤，请查看：[USAGE_AND_FEATURES_ZH_EN.md](./USAGE_AND_FEATURES_ZH_EN.md)
+- Full Chinese/English feature breakdown (ON vs OFF, technical + plain language) and step-by-step usage guide: [USAGE_AND_FEATURES_ZH_EN.md](./USAGE_AND_FEATURES_ZH_EN.md)
