@@ -31,12 +31,12 @@
 ### 2.3 硬件移动同步 / Motion Sync（`0D:48` bit0，开 / 关）
 - **开了有什么用（ON）**: 传感器每次采样都对齐 USB/无线轮询节拍，慢速跟枪和横向微调的轨迹极其均匀平滑，消除采样与回报错位带来的微抖。
 - **关了有什么用（OFF）**: 传感器按自身自由频率出数，主机来查直接拿最新值，理论极限延迟少约半个轮询周期（本仓 v1.03.00 固件已默认关闭，仍可在 RazerConfig 里随时实时打开）。
-- **大白话体感**: 本机原生支持有线 8000Hz，8000Hz 下开启 Motion Sync 理论仅增加约 0.06ms 延迟，1000Hz 下约 0.5ms。 追求跟枪稳就开，追求极限低延迟或习惯无同步原生手感就关。
-- **English**: Locks SPI frame sampling to USB SOF / 2.4GHz RF polling intervals (`0D:48` bit0) for smoother tracking at the cost of up to half a polling interval (~0.5ms at 1000Hz, ~0.06ms at 8000Hz).
+- **大白话体感**: 本机原生支持有线 8000Hz，8000Hz 下开启 Motion Sync 理论平均仅增加约 0.06ms（最坏 0.125ms），1000Hz 下平均约 0.5ms（最坏 1.0ms）。 追求跟枪稳就开，追求极限低延迟或习惯无同步原生手感就关。
+- **English**: Locks SPI frame sampling to USB SOF / 2.4GHz RF polling intervals (`0D:48` bit0) for smoother tracking at the cost of up to half a polling interval (~0.5ms avg / 1.0ms max at 1000Hz; ~0.06ms avg / 0.125ms max at 8000Hz).
 
 ### 2.4 动态降频抑制 / CPI Downshift Disable（`05:44` bit6，默认 / 关闭）
 - **默认（`0x00`）**: 允许传感器在低速微动时按原厂策略动态下调内部采样/跟踪倍率以省电。
-- **关闭降频（`0x40`）**: 禁止 PAW3950 低速自动降频，极慢速微调准星时手感与高速拉枪保持完全一致，减少“慢拉发肉”的感觉（注：炼狱蝰蛇 V3 有线版原厂固件 05:44=0x45 已默认关闭低速降频，驱动里可核对或保持原值）。
+- **关闭降频（`0x40`）**: 禁止 PAW3950 低速自动降频，极慢速微调准星时手感与高速拉枪保持完全一致，减少“慢拉发肉”的感觉（注：炼狱蝰蛇 V3 有线版原厂固件 `05:44=0x45` 的 bit6 已默认置位且低 3 位为 `0x05`；RazerConfig 使用按位读改写 RMW 仅修改 bit6，不会覆盖低位，切勿手工整字节强写 `0x00`/`0x40`）。
 - **English**: Toggles PAW3950 low-speed internal downshifting (`05:44` bit6: `0x00` default vs `0x40` disabled) so slow micro-adjustments feel as crisp as fast flicks.
 
 ### 2.5 落地响应 / Landing Response（`0C:4D` + `18:54`，共 4 档）
