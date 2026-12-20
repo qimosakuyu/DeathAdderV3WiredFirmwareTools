@@ -13,17 +13,17 @@
 
 ### 2.1 本仓库实际固件能力（炼狱蝰蛇 V3 有线版 · 00B2 · PAW3950 · v1.03.00）
 
-- **实际能力**: 0B:86 实时 SPI 寄存器读写 + USB 挂起/唤醒重放，解锁 PAW3950 传感器高帧率、移动同步、静止死区与高 DPI 平滑（不含毒蝰 V4 Pro 的 40 脉冲帧同步）。
+- **实际能力**: 0B:86 实时 SPI 寄存器读写 + USB 挂起/唤醒重放，解锁 PAW3950 传感器高帧率、移动同步、静止死区与高 DPI 平滑（不含硬件帧同步）。
 - **配套驱动**: RazerConfig v1.0.7+（00B2）。
-- **English**: Live 0B:86 SPI read/write + USB suspend/resume replay for PAW3950 tuning on PID 00B2 (no Gen-3 40-pulse Frame Sync). Pair with RazerConfig v1.0.7+.
+- **English**: Live 0B:86 SPI read/write + USB suspend/resume replay for PAW3950 tuning on PID 00B2 (no hardware Frame Sync). Pair with RazerConfig v1.0.7+.
 
-### 2.2 本机型对应原生寄存器解放功能 / Frame Sync, 16K Lock & Free Async
+### 2.2 PAW3950 传感器高帧率预设（有线 8K） / PAW3950 Sensor High-FPS Presets (Wired 8K)
 
-- **开了有什么用（ON）**: 开启 Frame Sync（帧同步）或 16K 锁频：通过底层 SPI 寄存器强制传感器内部图像采集帧率与无线/有线回报节拍锁定，或锁死在 16000 FPS 高帧率，消除传感器动态降频带来的手感发飘。
-- **关了有什么用（OFF）**: 切回 Free Async（自由异步）或 Stock Reset（恢复原厂）：恢复传感器原厂自适应变频策略，静态或慢速移动时自动降帧省电，无线续航回到官方水平。
-- **专业术语说明**: 直接写入光学传感器内部帧率控制与同步寄存器（如 Focus Pro 50K Gen-3 的 24:0x40/0x41/0x46 + 6:0x53 配合 40-pulse 软重训，或 PAW3950 的帧率/同步寄存器组），解除原厂固件为功耗做的动态降帧限制，保证高速甩枪与微调起始阶段维持恒定帧率与零相位漂移。
-- **大白话说明**: 原厂鼠标为了省电，你手慢下来时传感器会偷偷降帧，突然甩枪那一瞬间偶尔会有轻微滞后感。开了帧同步或 16K 锁频就是让传感器一直保持满血高帧率待命，急停微调更脆；关了/恢复原厂就更省电。
-- **English Guide**: **Frame Sync / 16K Lock ON:** Locks the optical sensor's internal capture rate to the polling cadence (using 40-pulse soft-retrain on Gen-3) or pins it at 16,000 FPS to eliminate dynamic downclocking latency. **Free Async / Stock Reset:** Restores adaptive factory frame-rate scaling for maximum wireless battery life.
+- **开了有什么用（ON）**: 刷入本仓 v1.03.00 固件后默认解锁 20,000 FPS 高帧率并支持在 `RazerConfig` 中通过 `0B:86` 实时切换 PAW3950 帧率预设，同时支持 USB 挂起/唤醒自动重放，消除动态降频带来的起手滞后感。
+- **关了有什么用（OFF）**: 切回原厂帧率档或刷回 v1.02.00 原版回滚包：恢复传感器原厂自适应变频策略，降低有线空闲时的传感器工作功耗。
+- **专业术语说明**: 固件初始化阶段修补 PAW3950 帧率寄存器组（`06:0x6D` / `06:0x53` / `06:0x6E`），并经由 `0B:86` 实时读写通道（`07:0x42` / `06:0x53` / `06:0x62`）配合 USB 挂起/唤醒重放，使有线 8K 模式全程维持恒定高采样率。
+- **大白话说明**: 原厂鼠标就算是有线版也会在慢速移动时动态降帧。开了高帧率预设就是让传感器一直保持满血高帧率待命，急停微调更跟手；切回原厂档则回到默认出厂曲线。
+- **English Guide**: **High-FPS Preset ON:** Unlocks PAW3950 20,000 FPS by default in v1.03.00 and allows live `0B:86` FPS preset tuning (`07:0x42` / `06:0x53` / `06:0x62`) with USB suspend/resume replay. **Stock Preset / Rollback:** Restores factory adaptive frame-rate scaling.
 
 ### 2.3 硬件移动同步 / Motion Sync (USB/RF Sync)
 
@@ -36,18 +36,18 @@
 ### 2.4 禁用传感器休眠 / Disable Sensor Rest Mode
 
 - **开了有什么用（ON）**: 开启禁用休眠：传感器永不进入 Rest1/Rest2/Rest3 低功耗降频态，架枪几秒不动再瞬间拉枪零唤醒延迟。
-- **关了有什么用（OFF）**: 关闭禁用休眠（原厂默认）：鼠标静止片刻后自动降频休眠，大幅延长无线续航，轻微移动即可唤醒。
-- **专业术语说明**: 置位光学传感器休眠禁止标志位（如 Gen-3 寄存器 0:0x40 bit7，或 PAW3950 对应 Run/Rest 控制位），阻止内部状态机从 Run 态切入低帧率 Rest 态，彻底消除静止架点后的首帧唤醒延迟。
-- **大白话说明**: 打狙架点不动时，原厂鼠标过一会儿会让传感器打个盹，突然出人拉枪那一下会慢半拍。开了禁用休眠就是让传感器一直瞪大眼睛不睡觉，架枪秒拉最跟手；代价是无线掉电会明显变快。
-- **English Guide**: **ON:** Forces the sensor to stay in active Run mode (e.g., Gen-3 reg 0:0x40 bit7), eliminating wake-up lag after holding an angle stationary. **OFF (Stock):** Allows automatic Rest1/2/3 sleep states for much longer wireless battery life.
+- **关了有什么用（OFF）**: 关闭禁用休眠（原厂默认）：鼠标静止片刻后自动降频进入低功耗待机态，轻微移动即可唤醒。
+- **专业术语说明**: 置位光学传感器休眠禁止标志位（PAW3950 寄存器 0:0x40 bit7 对应 Run/Rest 休眠控制位），阻止内部状态机从 Run 态切入低帧率 Rest 态，彻底消除静止架点后的首帧唤醒延迟。
+- **大白话说明**: 打狙架点不动时，原厂鼠标过一会儿会让传感器打个盹，突然出人拉枪那一下会慢半拍。开了禁用休眠就是让传感器一直瞪大眼睛不睡觉，架枪秒拉最跟手；有线版不用担心电池续航，仅略微增加 USB 待机功耗。
+- **English Guide**: **ON:** Forces the sensor to stay in active Run mode (PAW3950 reg 0:0x40 bit7), eliminating wake-up lag after holding an angle stationary. **OFF (Stock):** Allows automatic Rest1/2/3 low-power idle states when stationary.
 
 ### 2.5 直线修正 / Angle Snapping
 
 - **开了有什么用（ON）**: 开启直线修正：传感器内部算法会把接近水平或垂直的轻微手抖拉直，画直线、拉横向爆头线更稳。
 - **关了有什么用（OFF）**: 关闭直线修正（FPS 推荐）：100% 输出真实手部微调轨迹，斜向微调和精细跟枪完全不被算法干预。
-- **专业术语说明**: 使能光学传感器内部直线预测滤波器（如 Gen-3 寄存器 0:0x56 写入 0x0D，关闭为 0x00），对低幅值正交轴分量施加抑制阈值以拟合水平/垂直直线。
+- **专业术语说明**: 使能光学传感器内部直线预测滤波器（PAW3950 寄存器 0:0x56 写入 0x0D，关闭为 0x00），对低幅值正交轴分量施加抑制阈值以拟合水平/垂直直线。
 - **大白话说明**: 开了以后系统会帮你把歪一点的横线/竖线强行掰直，适合绘图或只拉纯水平线；但打 FPS 精细跟枪和斜着拉枪时会感觉被吸附发黏，竞技玩家默认关掉。
-- **English Guide**: **ON:** Enables on-sensor straight-line prediction (e.g., Gen-3 reg 0:0x56 = 0x0D) to smooth out minor vertical/horizontal wobble. **OFF (Recommended for FPS):** Raw unmodified 1:1 tracking with zero line magnetism.
+- **English Guide**: **ON:** Enables on-sensor straight-line prediction (PAW3950 reg 0:0x56 = 0x0D) to smooth out minor vertical/horizontal wobble. **OFF (Recommended for FPS):** Raw unmodified 1:1 tracking with zero line magnetism.
 
 ### 2.6 波纹控制 / Ripple Control
 
