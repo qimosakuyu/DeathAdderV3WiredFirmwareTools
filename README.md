@@ -2,7 +2,7 @@
 
 **仅适用于炼狱蝰蛇 V3 有线版（RZ01-04640 / PID 00B2）。** 不是 V3 Pro、V3 HyperSpeed、V4 或其他无线型号。这个仓库没有毒蝰固件、无线接收器补丁或雷蛇原装升级器。
 
-[打开 v1.03.00 r4 实验发布](https://github.com/qimosakuyu/DeathAdderV3WiredFirmwareTools/releases/tag/v1.03.00-r4) · [雷蛇官方输入下载页](https://mysupport.razer.com/app/answers/detail/a_id/13817) · [RazerConfig 各选项说明](https://github.com/qimosakuyu/RazerConfig/releases/tag/v1.0.3#高级传感器逐档说明)
+[离线构建步骤](#下载与离线生成) · [旧版补丁归档 (ViperFirmwareTools)](https://github.com/qimosakuyu/ViperFirmwareTools/releases/tag/dav3-v1.03.00-r4) · [雷蛇官方输入下载页](https://mysupport.razer.com/app/answers/detail/a_id/13817) · [RazerConfig 各选项说明](https://github.com/qimosakuyu/RazerConfig/blob/main/README.md#高级传感器逐档说明)
 
 ## 有线版专属功能与取舍
 
@@ -39,7 +39,6 @@ py -3 -B .\apply_firmware_patch.py ".\DeathAdderV3-Wired-00B2-v1.03.00-r4-patche
 
 已重跑 **196 项离线检查**。此仓库只发布自有工具源码和差分补丁，不分发厂商固件或合成更新器。
 
-<!-- BILINGUAL_GUIDE_LINK -->
 ## 中英使用说明与功能详解 / Bilingual Usage & Feature Guide
 
 - 完整功能开/关对比、专业术语说明、大白话解读及中英使用步骤，请查看：[USAGE_AND_FEATURES_ZH_EN.md](./USAGE_AND_FEATURES_ZH_EN.md)

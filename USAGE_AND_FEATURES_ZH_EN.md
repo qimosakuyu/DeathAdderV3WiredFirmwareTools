@@ -1,5 +1,5 @@
 # DeathAdderV3WiredFirmwareTools 炼狱蝰蛇 V3 有线版固件解放工具箱
-# DeathAdderV3WiredFirmwareTools — Razer DeathAdder V3 Wired Firmware Unlock Toolkit
+> DeathAdderV3WiredFirmwareTools — Razer DeathAdder V3 Wired Firmware Unlock Toolkit
 
 ## 1. 仓库定位与硬件范围 / Overview & Hardware Scope
 
@@ -59,18 +59,18 @@
 
 ## 3. 使用说明与安全回滚 / Usage & Safe Rollback Guide
 
-### 中文刷写与回滚步骤
-1. 从 Releases 下载对应型号的解放固件 EXE 与官方回滚包 EXE，先核对 `release-checksums.json` 中的 SHA-256。
-2. 刷写前请关闭雷云（Razer Synapse）和所有鼠标控制软件，确保鼠标与接收器电量充足且直连主板 USB 口（不要经过不稳定拓展坞）。
-3. 按刷写器提示分别完成接收器与鼠标本体的更新；刷写过程中切勿拔线或断电。
+### 中文离线构建与安全回滚步骤
+1. 本仓库遵循零专有文件分发原则，**不提供预打包 EXE**。请先从雷蛇官方支持页下载原版 `DeathAdderV3_00B2_FirmwareUpdater_v1.02.00_r1.exe`。
+2. 在本机运行 `build_dav3_v10300.py` 与 `build_dav3_rollback.py`（或使用补丁脚本 `apply_firmware_patch.py`）离线合成解锁包与官方回滚包，并对照 `release-checksums.json` 核对 SHA-256。
+3. 刷写前请关闭雷云（Razer Synapse）和所有鼠标控制软件，确保有线鼠标直连主板 USB 口（不要经过不稳定拓展坞），刷写过程中切勿拔线或断电。
 4. 刷完后配合配套轻量驱动（https://github.com/qimosakuyu/RazerConfig）即可调节所有解锁的底层寄存器功能。
-5. **一键回滚官方原厂**：任何时候想恢复原厂固件，直接运行配套的 `Rollback` / `StockRollback` 官方回滚包即可 100% 还原官方代码段。
+5. **一键回滚官方原厂**：任何时候想恢复原厂固件，直接运行本地构建的官方回滚包即可还原官方代码段（离线载荷一致，不保证实体设备必能降级）。
 
-### English Flashing & Rollback Guide
-1. Download both the unlocked firmware updater EXE and the Stock Rollback EXE from Releases, and verify their SHA-256 checksums against `release-checksums.json`.
-2. Close Razer Synapse and any mouse utilities before flashing. Plug the mouse/dongle directly into a motherboard USB port with sufficient battery charge.
-3. Follow the on-screen updater prompts for dongle and mouse. Never unplug during flashing.
+### English Offline Build & Safe Rollback Guide
+1. Following our zero-vendor-binary policy, **no pre-built EXE is distributed in Releases**. Download the official `DeathAdderV3_00B2_FirmwareUpdater_v1.02.00_r1.exe` from Razer Support first.
+2. Run `build_dav3_v10300.py` and `build_dav3_rollback.py` (or `apply_firmware_patch.py`) locally to generate the unlocked and stock rollback updaters, and verify SHA-256 against `release-checksums.json`.
+3. Close Razer Synapse and any mouse utilities before flashing. Connect the wired mouse directly to a motherboard USB port and never unplug during flashing.
 4. Pair with the companion lightweight driver (https://github.com/qimosakuyu/RazerConfig) to configure unlocked sensor features.
-5. **Stock Rollback**: Run the companion `Rollback` / `StockRollback` updater at any time to restore 100% unmodified official firmware.
+5. **Stock Rollback**: Run your locally built stock rollback updater at any time to restore unmodified official firmware code (offline-verified payload; hardware downgrade acceptance is not guaranteed).
 
 > **验证说明 / Verification Notice**: 所有构建、反汇编/模拟测试及校验均在离线环境完成；未标注实机验证的版本默认 `physical_confirmation: false`，刷机前请务必保留对应官方回滚包。 / All builds, emulation tests, and checksum audits are performed offline; unless explicitly stated otherwise, `physical_confirmation: false`—always keep the stock rollback package on hand.
