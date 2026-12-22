@@ -80,16 +80,18 @@
 
 ### 中文离线构建与安全回滚步骤
 1. 本仓库遵循零专有文件分发原则，**不提供预打包 EXE**。请先从雷蛇官方支持页下载原版 `DeathAdderV3_00B2_FirmwareUpdater_v1.02.00_r1.exe`。
-2. 在本机运行 `build_dav3_v10300.py` 与 `build_dav3_rollback.py`（或使用补丁脚本 `apply_firmware_patch.py`）离线合成解锁包与官方回滚包，并对照 `release-checksums.json` 核对 SHA-256。
-3. 刷写前请关闭雷云（Razer Synapse）和所有鼠标控制软件，确保有线鼠标直连主板 USB 口（不要经过不稳定拓展坞），刷写过程中切勿拔线或断电。
-4. 刷完后配合配套轻量驱动（https://github.com/qimosakuyu/RazerConfig）即可调节所有解锁的底层寄存器功能。
-5. **一键回滚官方原厂**：任何时候想恢复原厂固件，直接运行本地构建的官方回滚包即可还原官方代码段（离线载荷一致，不保证实体设备必能降级）。
+2. **关闭所有鼠标软件并直连主板**：刷写前请先完全退出 **Razer Synapse（雷云）**、**RazerConfig** 以及其他所有鼠标控制软件，避免占用 USB HID 通道；将鼠标直连电脑主板后置 USB 口（不要经过不稳定拓展坞）。
+3. **完成鼠标本体更新**：本型号为有线单设备（无无线接收器），点击更新等待进度条走完 **1% → 100%**，刷写过程中切勿拔线或断电。
+4. **刷完直接关闭即可**：进度条走完 **1% → 100%** 并自动重启后，**无论界面显示「更新完成」还是重新退回「需要更新。」，都直接关闭更新器即可继续使用**（Unlock 包已同步更新内部版本号，正常应显示「更新完成」；**Rollback 官方回滚包**为保持原厂代码未改内部版本号，刷完退回「需要更新。」属正常现象）。
+5. **验证与使用**：打开配套轻量驱动 **RazerConfig**（https://github.com/qimosakuyu/RazerConfig），修改任意高级传感器项并点击「应用」，看到底部提示「已回读确认」即代表解锁固件已生效（切勿仅凭固件版本号判断是否刷成功）。
+6. **一键回滚官方原厂**：任何时候想恢复原厂固件，关闭所有鼠标软件后运行配套的 `Rollback` / `StockRollback` 官方回滚包，同样只刷鼠标端，进度走到 100% 重启后关闭更新器即可 100% 还原官方代码段。
 
 ### English Offline Build & Safe Rollback Guide
 1. Following our zero-vendor-binary policy, **no pre-built EXE is distributed in Releases**. Download the official `DeathAdderV3_00B2_FirmwareUpdater_v1.02.00_r1.exe` from Razer Support first.
-2. Run `build_dav3_v10300.py` and `build_dav3_rollback.py` (or `apply_firmware_patch.py`) locally to generate the unlocked and stock rollback updaters, and verify SHA-256 against `release-checksums.json`.
-3. Close Razer Synapse and any mouse utilities before flashing. Connect the wired mouse directly to a motherboard USB port and never unplug during flashing.
-4. Pair with the companion lightweight driver (https://github.com/qimosakuyu/RazerConfig) to configure unlocked sensor features.
-5. **Stock Rollback**: Run your locally built stock rollback updater at any time to restore unmodified official firmware code (offline-verified payload; hardware downgrade acceptance is not guaranteed).
+2. **Close all mouse software & connect directly**: Fully exit **Razer Synapse**, **RazerConfig**, and any other mouse utilities before flashing; plug the mouse directly into a motherboard rear USB port (avoid unstable USB hubs).
+3. **Update the mouse**: This is a wired single-device mouse (no wireless dongle). Click Update and wait for **1% → 100%** to finish; never unplug during flashing.
+4. **Close the updater once 100% finishes**: After progress runs **1% → 100%** and the mouse reboots, **close the updater regardless of whether it says "Update Complete" or loops back to "Update Required"** (The Unlock build bumps internal version bytes and should show "Update Complete"; the **Rollback** package keeps unmodified stock version bytes, so looping back to "Update Required" after rollback is normal.)
+5. **Verify & configure**: Open **RazerConfig** (https://github.com/qimosakuyu/RazerConfig), apply an advanced sensor setting, and confirm readback verification succeeds (do not rely on the displayed firmware version alone).
+6. **Stock Rollback**: To restore 100% unmodified official firmware at any time, close all mouse software, run the companion `Rollback` / `StockRollback` updater for the mouse only, and close the updater once 100% completes and the mouse reboots.
 
 > **验证说明 / Verification Notice**: 所有构建、反汇编/模拟测试及校验均在离线环境完成；未标注实机验证的版本默认 `physical_confirmation: false`，刷机前请务必保留对应官方回滚包。 / All builds, emulation tests, and checksum audits are performed offline; unless explicitly stated otherwise, `physical_confirmation: false`—always keep the stock rollback package on hand.
