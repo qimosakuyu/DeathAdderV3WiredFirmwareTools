@@ -47,12 +47,14 @@ HID_STATUS_EXIT_VA = 0x2000A70A # strb r0, [r7]; b 0x2000AC10
 HID_NOTSUP_VA = 0x20009B8C
 
 # Cave layout inside verified 463-byte zero cave (0x2000DC31..0x2000DDFF)
-HANDLER_VA = 0x2000DC34       # 176 B: 0B:86 op=1/2/3/4 with PRIMASK save/restore + SPI return checks
-UPSERT_FN_VA = 0x2000DCE4     #  92 B: upsert_override (uses mvns for ~MAGIC1)
-REPLAY_FN_VA = 0x2000DD40     #  76 B: replay_overrides (checks bank-select return value)
-POST_INIT_VA = 0x2000DD8C     #  44 B: set_motion_sync + checked 06:6E=0x80 + checked bank0 -> replay_overrides
-CLEAR_FN_VA = 0x2000DDB8      #  16 B: clear_overrides
-QUERY_FN_VA = 0x2000DDC8      #  40 B: query_overrides (ends 0x2000DDF0, 16 B free margin)
+HANDLER_VA   = 0x2000DC32     # 196 B: 0B:86 op=1/2/3/4/0x1F with bank/reg guard + PRIMASK save/restore + SPI checks
+UPSERT_FN_VA = 0x2000DCF6     #  80 B: upsert_override (uses SHARED_LIT_VA)
+REPLAY_FN_VA = 0x2000DD46     #  52 B: replay_overrides (calls QUERY_FN_VA + SHARED_LIT_VA)
+POST_INIT_VA = 0x2000DD7A     #  44 B: set_motion_sync + checked 06:6E=0x80 + checked bank0 -> replay_overrides
+CLEAR_FN_VA  = 0x2000DDA6     #  12 B: clear_overrides (uses SHARED_LIT_VA)
+QUERY_FN_VA  = 0x2000DDB2     #  30 B: query_overrides (uses SHARED_LIT_VA)
+AUTH_FN_VA   = 0x2000DDD0     #  40 B: op=0x1F authorship fingerprint (modelId=0x44, XOR 0x5A, 0 plaintext)
+SHARED_LIT_VA = 0x2000DDF8    #   8 B: shared [PERSIST_RAM_VA, PERSIST_MAGIC1] (ends 0x2000DE00, exact fit)
 
 # Verified unused SRAM slot (max .bss=0x04003E7A, stack bottom=0x04006000)
 PERSIST_RAM_VA = 0x04005F00
@@ -158,9 +160,9 @@ def decode_ihex_entries(entries: dict, prefix: str):
     return min_a, bytes(buf), va_to_line, total_records
 
 
-def encode_thumb_bl(src_va: int, dst_va: int) -> bytes:
+def _encode_thumb_b24(src_va: int, dst_va: int, hw2_op: int, mnemonic: str) -> bytes:
     diff = dst_va - (src_va + 4)
-    require((diff & 1) == 0 and -(1 << 24) <= diff < (1 << 24), f"BL out of range: {diff}")
+    require((diff & 1) == 0 and -(1 << 24) <= diff < (1 << 24), f"{mnemonic} out of range: {diff}")
     imm24 = (diff >> 1) & 0xFFFFFF
     S = (imm24 >> 23) & 1
     I1 = (imm24 >> 22) & 1
@@ -169,21 +171,15 @@ def encode_thumb_bl(src_va: int, dst_va: int) -> bytes:
     J2 = (~(I2 ^ S)) & 1
     imm10 = (imm24 >> 11) & 0x3FF
     imm11 = imm24 & 0x7FF
-    return struct.pack("<HH", 0xF000 | (S << 10) | imm10, 0xD000 | (J1 << 13) | (J2 << 11) | imm11)
+    return struct.pack("<HH", 0xF000 | (S << 10) | imm10, hw2_op | (J1 << 13) | (J2 << 11) | imm11)
+
+
+def encode_thumb_bl(src_va: int, dst_va: int) -> bytes:
+    return _encode_thumb_b24(src_va, dst_va, 0xD000, "BL")
 
 
 def encode_thumb_bw(src_va: int, dst_va: int) -> bytes:
-    diff = dst_va - (src_va + 4)
-    require((diff & 1) == 0 and -(1 << 24) <= diff < (1 << 24), f"B.W out of range: {diff}")
-    imm24 = (diff >> 1) & 0xFFFFFF
-    S = (imm24 >> 23) & 1
-    I1 = (imm24 >> 22) & 1
-    I2 = (imm24 >> 21) & 1
-    J1 = (~(I1 ^ S)) & 1
-    J2 = (~(I2 ^ S)) & 1
-    imm10 = (imm24 >> 11) & 0x3FF
-    imm11 = imm24 & 0x7FF
-    return struct.pack("<HH", 0xF000 | (S << 10) | imm10, 0x9000 | (J1 << 13) | (J2 << 11) | imm11)
+    return _encode_thumb_b24(src_va, dst_va, 0x9000, "B.W")
 
 
 def build_0b86_handler(base_va: int) -> bytes:
@@ -215,10 +211,28 @@ def build_0b86_handler(base_va: int) -> bytes:
     b_ok2 = len(code); emit16(0xE000)
 
     not4_off = len(code)
+    emit16(0x281F)              # cmp  r0, #0x1F
+    b_not1f = len(code); emit16(0xD100)
+    emit16(0x7979)              # ldrb r1, [r7, #5]  ; data_size
+    emit16(0x2911)              # cmp  r1, #17
+    b_1f_short = len(code); emit16(0xD300)
+    code.extend(encode_thumb_bl(cur_va(), AUTH_FN_VA))
+    b_ok3 = len(code); emit16(0xE000)
+
+    not1f_off = len(code)
     emit16(0x1E41)              # subs r1, r0, #1
     emit16(0x2901)              # cmp  r1, #1
     emit16(0xD901)              # bls  +2
+    notsup_off = len(code)
     code.extend(encode_thumb_bw(cur_va(), HID_NOTSUP_VA))
+
+    # Reject out-of-range bank (> 0x18) or reserved bank-select/high reg (>= 0x7F)
+    emit16(0x7A79)              # ldrb r1, [r7, #9]  ; bank
+    emit16(0x2918)              # cmp  r1, #0x18
+    b_bad_bank = len(code); emit16(0xD800)  # bhi notsup_off
+    emit16(0x7AB9)              # ldrb r1, [r7, #10] ; reg
+    emit16(0x297F)              # cmp  r1, #0x7F
+    b_bad_reg = len(code); emit16(0xD200)   # bhs notsup_off
 
     # Save op in r4; save PRIMASK into r6, atomically save bit 0 of [sl, #0x16] into r5 and clear bit 0, restore PRIMASK
     emit16(0x4604)              # mov  r4, r0
@@ -240,24 +254,22 @@ def build_0b86_handler(base_va: int) -> bytes:
     emit16(0x2800)              # cmp  r0, #0
     b_bank_fail = len(code); emit16(0xD000)
 
-    # Branch on op: r4 == 1 -> WRITE, else (r4 == 2) -> READ
+    # Branch on op: r4 == 1 -> WRITE, else (r4 == 2) -> READ (hoist reg into r0)
+    emit16(0x7AB8)              # ldrb r0, [r7, #10]
     emit16(0x2C01)              # cmp  r4, #1
     b_read = len(code); emit16(0xD100)
 
     # WRITE path (op == 1)
-    emit16(0x7AB8)              # ldrb r0, [r7, #10]
     emit16(0x7AF9)              # ldrb r1, [r7, #11]
     code.extend(encode_thumb_bl(cur_va(), SENSOR_WRITE_VA))
-    emit16(0x2800)              # cmp  r0, #0
-    emit16(0xD000)              # beq  +0 (skip movs r6, #1)
-    emit16(0x2601)              # movs r6, #1
-    b_done = len(code); emit16(0xE000)
+    b_check_rw = len(code); emit16(0xE000)
 
-    # READ path (op == 2): bool sensor_read_ex(reg=r7[10], out=&r7[11])
+    # READ path (op == 2): bool sensor_read_ex(reg=r0, out=&r7[11])
     read_off = len(code)
-    emit16(0x7AB8)              # ldrb r0, [r7, #10]
     emit32(0xF107, 0x010B)      # add.w r1, r7, #11
     code.extend(encode_thumb_bl(cur_va(), SENSOR_READ_EX_VA))
+
+    check_rw_off = len(code)
     emit16(0x2800)              # cmp  r0, #0
     emit16(0xD000)              # beq  +0 (skip movs r6, #1)
     emit16(0x2601)              # movs r6, #1
@@ -312,9 +324,14 @@ def build_0b86_handler(base_va: int) -> bytes:
     patch_b(b_ok1, ok_off)
     patch_c(b_not4, 0xD100, not4_off)
     patch_b(b_ok2, ok_off)
+    patch_c(b_not1f, 0xD100, not1f_off)
+    patch_c(b_1f_short, 0xD300, notsup_off)
+    patch_b(b_ok3, ok_off)
+    patch_c(b_bad_bank, 0xD800, notsup_off)
+    patch_c(b_bad_reg, 0xD200, notsup_off)
     patch_c(b_bank_fail, 0xD000, done_off)
     patch_c(b_read, 0xD100, read_off)
-    patch_b(b_done, done_off)
+    patch_b(b_check_rw, check_rw_off)
     patch_c(b_bank0_fail, 0xD000, fail_off)
     patch_c(b_fail_exit, 0xD000, fail_off)
     patch_c(b_skip_upsert, 0xD100, ok_off)
@@ -361,7 +378,6 @@ def build_upsert_fn(base_va: int) -> bytes:
     e16(0x786F)  # ldrb r7, [r5, #1]
     e16(0x428F)  # cmp  r7, r1
     b_next2 = len(code); e16(0xD100)
-    e16(0x70AA)  # strb r2, [r5, #2]
     b_ret1 = len(code); e16(0xE000)
 
     next_off = len(code)
@@ -374,20 +390,16 @@ def build_upsert_fn(base_va: int) -> bytes:
     b_ret2 = len(code); e16(0xD200)
     e16(0x7028)  # strb r0, [r5, #0]
     e16(0x7069)  # strb r1, [r5, #1]
-    e16(0x70AA)  # strb r2, [r5, #2]
     e16(0x3301)  # adds r3, #1
     e16(0x7223)  # strb r3, [r4, #8]
+    store_val_off = len(code)
+    e16(0x70AA)  # strb r2, [r5, #2]
 
     done_off = len(code)
     e16(0xBDF0)  # pop {r4, r5, r6, r7, pc}
 
-    if len(code) % 4:
-        e16(0xBF00)
-    lit_ram = len(code); code.extend(struct.pack("<I", PERSIST_RAM_VA))
-    lit_m1 = len(code); code.extend(struct.pack("<I", PERSIST_MAGIC1))
-
-    for off, hi, lit in ((l_ram, 0x4C00, lit_ram), (l_m1, 0x4D00, lit_m1)):
-        imm8 = ((base_va + lit) - ((base_va + off + 4) & ~3)) // 4
+    for off, hi, target_va in ((l_ram, 0x4C00, SHARED_LIT_VA), (l_m1, 0x4D00, SHARED_LIT_VA + 4)):
+        imm8 = (target_va - ((base_va + off + 4) & ~3)) // 4
         require(0 <= imm8 <= 255, f"upsert LDR out of range: {imm8}")
         struct.pack_into("<H", code, off, hi | imm8)
     for off, hi, tgt in (
@@ -398,7 +410,7 @@ def build_upsert_fn(base_va: int) -> bytes:
         d = (tgt - (off + 4)) // 2
         require(-128 <= d <= 127, f"upsert cond out of range: {d}")
         struct.pack_into("<H", code, off, hi | (d & 0xFF))
-    for off, tgt in ((b_ret1, done_off), (b_scan, scan_off)):
+    for off, tgt in ((b_ret1, store_val_off), (b_scan, scan_off)):
         d = (tgt - (off + 4)) // 2
         require(-1024 <= d <= 1023, f"upsert b out of range: {d}")
         struct.pack_into("<H", code, off, 0xE000 | (d & 0x7FF))
@@ -406,26 +418,16 @@ def build_upsert_fn(base_va: int) -> bytes:
 
 
 def build_replay_fn(base_va: int) -> bytes:
-    """void replay_overrides(void) @ REPLAY_FN_VA (8-byte AAPCS aligned)."""
+    """void replay_overrides(void) @ REPLAY_FN_VA (8-byte AAPCS aligned, calls QUERY_FN_VA)."""
     code = bytearray()
     def cur_va(): return base_va + len(code)
     def e16(hw): code.extend(struct.pack("<H", hw))
     e16(0xB570)  # push {r4, r5, r6, lr}
+    code.extend(encode_thumb_bl(cur_va(), QUERY_FN_VA))
+    e16(0x2800)  # cmp r0, #0
+    b_e1 = len(code); e16(0xD000)
+    e16(0x4605)  # mov r5, r0
     l_ram = len(code); e16(0x4C00)
-    e16(0x6820)  # ldr r0, [r4, #0]
-    l_m1 = len(code); e16(0x4900)
-    e16(0x4288)
-    b_e1 = len(code); e16(0xD100)
-    e16(0x6860)  # ldr r0, [r4, #4]
-    e16(0x43C9)  # mvns r1, r1  ; ~MAGIC1
-    e16(0x4288)
-    b_e2 = len(code); e16(0xD100)
-    e16(0x7A25)  # ldrb r5, [r4, #8]
-    e16(0x2D00)
-    b_e3 = len(code); e16(0xD000)
-    e16(0x2D10)
-    b_e4 = len(code); e16(0xD800)
-
     e16(0x340C)  # adds r4, #12
     loop_off = len(code)
     e16(0x207F)
@@ -447,18 +449,12 @@ def build_replay_fn(base_va: int) -> bytes:
 
     exit_off = len(code)
     e16(0xBD70)  # pop {r4, r5, r6, pc}
-    if len(code) % 4:
-        e16(0xBF00)
-    lit_ram = len(code); code.extend(struct.pack("<I", PERSIST_RAM_VA))
-    lit_m1 = len(code); code.extend(struct.pack("<I", PERSIST_MAGIC1))
 
-    for off, hi, lit in ((l_ram, 0x4C00, lit_ram), (l_m1, 0x4900, lit_m1)):
-        imm8 = ((base_va + lit) - ((base_va + off + 4) & ~3)) // 4
-        require(0 <= imm8 <= 255, f"replay LDR out of range: {imm8}")
-        struct.pack_into("<H", code, off, hi | imm8)
+    imm8 = (SHARED_LIT_VA - ((base_va + l_ram + 4) & ~3)) // 4
+    require(0 <= imm8 <= 255, f"replay LDR out of range: {imm8}")
+    struct.pack_into("<H", code, l_ram, 0x4C00 | imm8)
     for off, hi, tgt in (
-        (b_e1, 0xD100, exit_off), (b_e2, 0xD100, exit_off),
-        (b_e3, 0xD000, exit_off), (b_e4, 0xD800, exit_off),
+        (b_e1, 0xD000, exit_off),
         (b_skip_w, 0xD000, skip_w_off), (b_loop, 0xD100, loop_off),
     ):
         d = (tgt - (off + 4)) // 2
@@ -509,10 +505,7 @@ def build_clear_fn(base_va: int) -> bytes:
     e16(0x6041)
     e16(0x7201)
     e16(0x4770)
-    if len(code) % 4:
-        e16(0xBF00)
-    lit_ram = len(code); code.extend(struct.pack("<I", PERSIST_RAM_VA))
-    imm8 = ((base_va + lit_ram) - ((base_va + l_ram + 4) & ~3)) // 4
+    imm8 = (SHARED_LIT_VA - ((base_va + l_ram + 4) & ~3)) // 4
     require(0 <= imm8 <= 255, f"clear LDR out of range: {imm8}")
     struct.pack_into("<H", code, l_ram, 0x4800 | imm8)
     return bytes(code)
@@ -537,18 +530,38 @@ def build_query_fn(base_va: int) -> bytes:
     z_off = len(code)
     e16(0x2000)
     e16(0x4770)
-    if len(code) % 4:
-        e16(0xBF00)
-    lit_ram = len(code); code.extend(struct.pack("<I", PERSIST_RAM_VA))
-    lit_m1 = len(code); code.extend(struct.pack("<I", PERSIST_MAGIC1))
-    for off, hi, lit in ((l_ram, 0x4800, lit_ram), (l_m1, 0x4A00, lit_m1)):
-        imm8 = ((base_va + lit) - ((base_va + off + 4) & ~3)) // 4
+    for off, hi, target_va in ((l_ram, 0x4800, SHARED_LIT_VA), (l_m1, 0x4A00, SHARED_LIT_VA + 4)):
+        imm8 = (target_va - ((base_va + off + 4) & ~3)) // 4
         require(0 <= imm8 <= 255, f"query LDR out of range: {imm8}")
         struct.pack_into("<H", code, off, hi | imm8)
     for off, hi in ((b_z1, 0xD100), (b_z2, 0xD100), (b_z3, 0xD800)):
         d = (z_off - (off + 4)) // 2
         require(-128 <= d <= 127, f"query cond out of range: {d}")
         struct.pack_into("<H", code, off, hi | (d & 0xFF))
+    return bytes(code)
+
+
+def build_auth_fn(base_va: int) -> bytes:
+    """void write_auth_fingerprint(void) @ AUTH_FN_VA: decodes 16-byte XOR 0x5A table -> r7[9..24]."""
+    code = bytearray()
+    def e16(hw): code.extend(struct.pack("<H", hw))
+    e16(0x4679)  # mov  r1, pc (base_va + 4 -> table start)
+    e16(0xE007)  # b    +14    (skips 16-byte table)
+    code.extend(bytes([0x09, 0x03, 0x5B, 0x1E, 0x2B, 0x33, 0x37, 0x35, 0x29, 0x3B, 0x31, 0x2F, 0x23, 0x2F, 0xAA, 0x13]))
+    e16(0x2200)  # movs r2, #0
+    loop_off = len(code)
+    e16(0x5C88)  # ldrb r0, [r1, r2]
+    e16(0x235A)  # movs r3, #0x5A
+    e16(0x4058)  # eors r0, r3
+    e16(0x18BB)  # adds r3, r7, r2
+    e16(0x7258)  # strb r0, [r3, #9]
+    e16(0x3201)  # adds r2, #1
+    e16(0x2A10)  # cmp  r2, #16
+    b_loop = len(code); e16(0xD100)
+    e16(0x4770)  # bx   lr
+    d = (loop_off - (b_loop + 4)) // 2
+    require(-128 <= d <= 127, f"auth loop out of range: {d}")
+    struct.pack_into("<H", code, b_loop, 0xD100 | (d & 0xFF))
     return bytes(code)
 
 
@@ -650,6 +663,8 @@ def build_dav3_v10300(official_path: Path, output_path: Path, force: bool = Fals
         (POST_INIT_VA, build_post_init_fn(POST_INIT_VA), "post_sensor_init"),
         (CLEAR_FN_VA, build_clear_fn(CLEAR_FN_VA), "clear_overrides"),
         (QUERY_FN_VA, build_query_fn(QUERY_FN_VA), "query_overrides"),
+        (AUTH_FN_VA, build_auth_fn(AUTH_FN_VA), "auth_fingerprint"),
+        (SHARED_LIT_VA, struct.pack("<II", PERSIST_RAM_VA, PERSIST_MAGIC1), "shared_lit_pool"),
     ]
     prev_end = 0x2000DC31
     for va, blob, label in placements:

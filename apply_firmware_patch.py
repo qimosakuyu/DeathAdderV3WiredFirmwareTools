@@ -2,6 +2,7 @@
 """Offline VFP1 patch application. Never runs or flashes an updater."""
 import argparse
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -83,7 +84,6 @@ def main():
     target=a.out_dir/m["output"]
     if os.path.lexists(target):
         fail("output already exists; refusing to overwrite")
-    import io
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
         if z.getinfo(m["patch"]).file_size != m["patch_bytes"]:
             fail("patch entry size mismatch")
