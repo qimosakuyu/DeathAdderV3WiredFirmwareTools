@@ -84,6 +84,7 @@ class Dav3Sim:
             off = pc - self.base
             ins = next(self.md.disasm(self.flash[off:off + 4], pc))
             nxt = pc + ins.size
+            self.r[15] = pc + 4
             mn, op = ins.mnemonic, ins.op_str
             if mn == "cpsid": self.irq_masked = True
             elif mn == "cpsie": self.irq_masked = False
@@ -140,11 +141,15 @@ class Dav3Sim:
             elif mn == "orrs":
                 p = [x.strip() for x in op.split(",")]
                 self.r[self.ri(p[0])] |= self.r[self.ri(p[1])]
+            elif mn == "eors":
+                p = [x.strip() for x in op.split(",")]
+                self.r[self.ri(p[0])] ^= self.r[self.ri(p[1])]
+                self.Z = 1 if self.r[self.ri(p[0])] == 0 else 0
             elif mn in ("ldr", "ldrb", "ldrb.w"):
                 d_s, mem = op.split(",", 1)
                 parts = [x.strip() for x in mem.strip().strip("[]").split(",")]
                 addr = ((pc + 4) & ~3) if parts[0] == "pc" else self.r[self.ri(parts[0])]
-                if len(parts) == 2: addr += int(parts[1][1:], 0)
+                if len(parts) == 2: addr += int(parts[1][1:], 0) if parts[1].startswith("#") else self.r[self.ri(parts[1])]
                 self.r[self.ri(d_s)] = self.ru32(addr) if mn == "ldr" else self.ru8(addr)
             elif mn in ("str", "strb", "strb.w"):
                 s_s, mem = op.split(",", 1)
@@ -316,6 +321,15 @@ sim.run(b103.POST_INIT_VA)
 fail_w_at[0] = 0
 check(("W", 0x4D, 0x05) not in spi_log, f"POST_INIT bank-0 restore fail skipped REPLAY: {spi_log}")
 call_0b86(3)
+# op=0x1F authorship fingerprint (modelId=0x44, XOR 0x5A, zero plaintext)
+check(b"qimosakuyu" not in sim.flash, "Zero plaintext author in DAV3 Wired flash")
+sim.wu8(0x040031A8 + 5, 17)
+ex, _, a0, _, _ = call_0b86(0x1F)
+got_auth = bytes(sim.ru8(0x040031A8 + 9 + i) for i in range(16))
+check(ex == b103.HID_EPILOGUE_VA and a0 == 0xAA and got_auth == b'SY\x01Dqimosakuyu\xf0I', f"op=0x1F mismatch: ex=0x{ex:X} a0=0x{a0:X} got={got_auth!r}")
+sim.wu8(0x040031A8 + 5, 4)
+ex_s, _, _, _, _ = call_0b86(0x1F)
+check(ex_s == b103.HID_NOTSUP_VA, f"op=0x1F short-len must reject: 0x{ex_s:X}")
 
 # 5. Negative boundary tests
 for fn, name in ((b103.build_dav3_v10300, "v10300"), (brb.build_dav3_rollback, "rollback")):
