@@ -31,15 +31,15 @@ py -3 -B .\apply_firmware_patch.py ".\DeathAdderV3-Wired-00B2-v1.03.00-r4-patche
 | 内容 | 字节 | SHA-256 |
 |---|---:|---|
 | 官方输入 | 14,040,312 | `d71637d12aa8b0d29ad6e4f359746823b6c8288b08df22865c69749a2d5a04de` |
-| 机型专用补丁 ZIP | 41,738 | `3aeb06c24dabc2b360a67ea64415a233520c84e8e718241dbafff88578c4511b` |
-| 离线合成的 Livehook 更新器 | 14,030,689 | `42654b6ff0c62bd8df5292149dce7821f76c1fbd00a703c5589289a75f6c2315` |
+| 机型专用补丁 ZIP | 32,593 | `d6a5cb28329f83ebd766a0232159381cd586f352944106c46c1fbfdf4299929c` |
+| 离线合成的 Livehook 更新器 | 14,030,733 | `c8acaa7552d7d552411e343a5e7edb9dc1aa334b4c773115bf8f253e2e7e82b7` |
 | 离线合成的回退候选 | 14,030,316 | `622fc3bc4c77630735fe3f4ab7b4077c156552423429264bf1a69c78582cc2ca` |
 
 ## 源码与复现
 
 `build_dav3_v10300.py` 是有线版构建器，`build_dav3_rollback.py` 是回退候选构建器。两者只依赖 Python 标准库。开发者可安装 `requirements-dev.txt` 中的 Capstone，然后运行 `py -3 -B test_dav3_builders.py <官方升级器路径>`。测试使用临时副本，不执行升级器或访问鼠标。
 
-已重跑 **196 项离线检查**。此仓库只发布自有工具源码和差分补丁，不分发厂商固件或合成更新器。
+已重跑 **201 项离线检查**。此仓库只发布自有工具源码和差分补丁，不分发厂商固件或合成更新器。
 
 ## 中英使用说明与功能详解 / Bilingual Usage & Feature Guide
 

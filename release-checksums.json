@@ -8,11 +8,11 @@
   "modes": {
     "livehook": {
       "patch": "livehook.vfp",
-      "patch_bytes": 34503,
-      "patch_sha256": "e7ecb52ca488b3aee732171a4e4fa0c1483715f41361ac53dc66326e09196810",
+      "patch_bytes": 25748,
+      "patch_sha256": "c5b76b5c847af9873d386855c89f65f7f32c2d78e31dd2aea78999331d84b5cd",
       "output": "DeathAdderV3_00B2_v1.03.00_livehook.exe",
-      "output_bytes": 14030689,
-      "output_sha256": "42654b6ff0c62bd8df5292149dce7821f76c1fbd00a703c5589289a75f6c2315"
+      "output_bytes": 14030733,
+      "output_sha256": "c8acaa7552d7d552411e343a5e7edb9dc1aa334b4c773115bf8f253e2e7e82b7"
     },
     "rollback": {
       "patch": "rollback.vfp",
@@ -25,7 +25,7 @@
   },
   "asset": {
     "name": "DeathAdderV3-Wired-00B2-v1.03.00-r4-patches.zip",
-    "bytes": 41738,
-    "sha256": "3aeb06c24dabc2b360a67ea64415a233520c84e8e718241dbafff88578c4511b"
+    "bytes": 32593,
+    "sha256": "d6a5cb28329f83ebd766a0232159381cd586f352944106c46c1fbfdf4299929c"
   }
 }
