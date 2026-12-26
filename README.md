@@ -57,3 +57,5 @@ py -3 -B .\apply_firmware_patch.py ".\DeathAdderV3-Wired-00B2-v1.03.00-r4-patche
 - **免费防骗 / Free & Anti-Scam**：完整源码与脚本均在 GitHub 免费获取，严禁商用与二手平台付费倒卖；作者不提供付费售后，请警惕二次打包篡改。
 - **权利人通道与完整条款 / Contact & Full Terms**：权利人如有异议请通过 [GitHub Issues](https://github.com/qimosakuyu/DeathAdderV3WiredFirmwareTools/issues) 联系核实处理；完整条款见 [DISCLAIMER.md](https://github.com/qimosakuyu/qimosakuyu/blob/main/DISCLAIMER.md)。
 <!-- LEGAL-NOTICE:END -->
+
+> **代码洞边界说明 / Code-Cave Headroom**：`build_dav3_v10300.py` 在 `0x2000DC32..0x2000DE00` 占用 462 B / 463 B（含 1 B 对齐填充，**剩余空间 0 B / exact fit**），新增逻辑前需先缩减或重排布局。
