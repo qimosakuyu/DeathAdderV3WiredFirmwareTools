@@ -3,7 +3,6 @@
 import argparse
 import hashlib
 import io
-import json
 import os
 from pathlib import Path
 import struct
@@ -71,7 +70,9 @@ def main():
     a=p.parse_args()
     if not a.bundle.is_file():
         fail("bundle not found")
-    if a.bundle.stat().st_size > max(x["asset"]["bytes"] for x in PINS):
+    bundle_size = a.bundle.stat().st_size
+    bundle_sizes = [x["asset"]["bytes"] for x in PINS]
+    if not min(bundle_sizes) <= bundle_size <= max(bundle_sizes):
         fail("bundle size out of range")
     raw=a.bundle.read_bytes()
     pin=next((x for x in PINS if (len(raw),sha(raw))==(x["asset"]["bytes"],x["asset"]["sha256"])), None)

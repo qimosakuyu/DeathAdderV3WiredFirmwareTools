@@ -44,6 +44,10 @@ def build_dav3_rollback(official_path: Path, output_path: Path, force: bool = Fa
     b.require(entries["PID"]["val"] == "00B2", f"Unexpected PID: {entries['PID']['val']}")
     ver_ent = entries["DevFWVer"]
     b.require(ver_ent["val"] == "1.02.00" and ver_ent["str_len"] == 7, "Unexpected DevFWVer")
+    b.require(
+        len(ROLLBACK_COMPARE_VER) == ver_ent["str_len"],
+        "ROLLBACK_COMPARE_VER length must match the DevFWVer resource string length",
+    )
     _, stock_dev, _, stock_recs = b.decode_ihex_entries(entries, "DevFWLine")
     stock_sha = hashlib.sha256(stock_dev).hexdigest()
 

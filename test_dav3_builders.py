@@ -12,6 +12,7 @@ from capstone import Cs, CS_ARCH_ARM, CS_MODE_THUMB, CS_MODE_MCLASS
 
 import build_dav3_v10300 as b103
 import build_dav3_rollback as brb
+import apply_firmware_patch as afp
 
 DIR = Path(__file__).resolve().parent
 if len(sys.argv) != 2:
@@ -338,6 +339,34 @@ for fn, name in ((b103.build_dav3_v10300, "v10300"), (brb.build_dav3_rollback, "
 for fn, outp, name in ((b103.build_dav3_v10300, OUT_LIVE, "v10300"), (brb.build_dav3_rollback, OUT_ROLL, "rollback")):
     try: fn(OFFICIAL, outp, force=False); check(False, f"{name} overwrite")
     except FileExistsError: check(True, f"{name} refused overwrite without --force")
+
+# P0: rollback version replacement must never change the resource string slot length.
+bad_ver_out = TMP_DIR / "rollback-version-length-must-fail.exe"
+saved_compare_ver = brb.ROLLBACK_COMPARE_VER
+try:
+    brb.ROLLBACK_COMPARE_VER = saved_compare_ver + "X"
+    try:
+        brb.build_dav3_rollback(OFFICIAL, bad_ver_out, force=True)
+        check(False, "rollback accepted a version string with mismatched length")
+    except RuntimeError as exc:
+        check("length must match" in str(exc), f"rollback version-length invariant: {exc}")
+finally:
+    brb.ROLLBACK_COMPARE_VER = saved_compare_ver
+check(not bad_ver_out.exists(), "rollback version-length rejection produced no output")
+
+# P0: a bundle truncated by exactly one byte must be rejected by the size gate.
+truncated_bundle = TMP_DIR / "bundle-truncated-by-one-byte.zip"
+truncated_bundle.write_bytes(b"\x00" * (min(x["asset"]["bytes"] for x in afp.PINS) - 1))
+saved_argv = sys.argv
+try:
+    sys.argv = ["apply_firmware_patch.py", str(truncated_bundle), str(OFFICIAL), "rollback", str(TMP_DIR)]
+    try:
+        afp.main()
+        check(False, "apply accepted a bundle truncated by one byte")
+    except ValueError as exc:
+        check(str(exc) == "bundle size out of range", f"one-byte-truncated bundle fast rejection: {exc}")
+finally:
+    sys.argv = saved_argv
 
 print(f"[ALL PASS] {passed} L3 checks passed for DeathAdder V3 Wired (00B2) v1.03.00 (full parity)!")
 print(f"  Livehook EXE : {OUT_LIVE} ({res_live['size']:,} B, SHA-256={res_live['sha256']})")
