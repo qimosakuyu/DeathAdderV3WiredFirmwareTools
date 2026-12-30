@@ -1,5 +1,9 @@
 # DeathAdder V3 Wired Firmware Tools
 
+> **2026-12-30 · 离线校验 / Offline only** · [本批文件与验证范围](OFFLINE.md) · [SHA-256](SHA256SUMS_OFFLINE.txt) · [JSON](offline-bundle.json)
+> 未做真机刷写、掉电或恢复验收。仓库不分发厂商二进制。 / No device or recovery test; no vendor binaries.
+
+
 > **离线研究边界 / Offline-Only Notice**: 本仓所有构建与仿真均在离线环境完成（`physical_flash_verified: false`，**未做真机实测**）。
 
 **仅适用于炼狱蝰蛇 V3 有线版（RZ01-0464 / PID 00B2）。** 不是 V3 Pro、V3 HyperSpeed、V4 或其他无线型号。这个仓库没有毒蝰固件、无线接收器补丁或雷蛇原装升级器。

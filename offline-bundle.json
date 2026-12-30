@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "model": "DeathAdderV3Wired",
+  "snapshot": "2026-12-30",
+  "physical_flash_verified": false,
+  "distributed_binaries": false,
+  "files": [
+    {
+      "name": "DeathAdderV3_00B2_StockRollback_v1.02.00_r1.exe",
+      "bytes": 14030316,
+      "sha256": "622fc3bc4c77630735fe3f4ab7b4077c156552423429264bf1a69c78582cc2ca",
+      "evidence": "reference-match"
+    },
+    {
+      "name": "DeathAdderV3_00B2_v1.03.00_livehook.exe",
+      "bytes": 14030733,
+      "sha256": "c8acaa7552d7d552411e343a5e7edb9dc1aa334b4c773115bf8f253e2e7e82b7",
+      "evidence": "reference-match"
+    }
+  ]
+}
