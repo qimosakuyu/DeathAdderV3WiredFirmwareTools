@@ -26,18 +26,18 @@
 - **English**: Source contains a candidate `0B:86` SPI path and RAM replay logic. Device acceptance, actual polling rate, Motion Sync state, wake replay, and power-cycle behavior are **NOT VERIFIED**.
 
 ### 2.2 传感器扫描帧率预设 / PAW3950 Sensor FPS Presets（`07:42` + `06:53` + `06:62`，共 8 档）
-- **全部可选档位**: 本仓 v1.03.00 开机已默认锁定 20,000 FPS，仍可在 RazerConfig 中随时切换下列全部 8 个档位：
+- **源码候选档位映射**：离线源码列出以下 PAW3950 帧率寄存器候选；本仓 v1.03.00 是否默认设置任何帧率、设备是否接受写入及 RazerConfig 是否可切换均未验证：
   1. **20,000 FPS 目标值候选**（`0x11, 0x01, 0x01`）：源码映射目标寄存器值；实际采集帧率、动态降频、延迟及功耗均未实测。
-  2. **13,000 FPS 候选**（`0x1A, 0x01, 0x01`）：中高恒定帧率，兼顾跟手度与功耗发热。
-  3. **动态 / Dynamic**（`0x28, 0x03, 0x02`）：随手速自动变频，接近原厂平衡策略。
-  4. **出厂高帧 / Factory high**（`0x14, 0x01, 0x01`）：接近原厂竞技高帧参数。
-  5. **原厂运行时模式表 4 档**：固件高帧（`0x14, 0x02, 0x02`）、固件高 CPI（`0x25, 0x01, 0x01`）、固件模式 2（`0x28, 0x01, 0x01`）、固件低功耗（`0x28, 0x02, 0x01`），完整复刻雷蛇原厂多场景切档参数。
-- **大白话体感**: 平时打 FPS 追求丝滑跟手直接选 **20,000 FPS** 或 **出厂高帧**；无线想省电就切回 **动态** 或 **固件低功耗**。
-- **English**: Source maps eight candidate PAW3950 frame-rate register triplets (`07:42`, `06:53`, `06:62`), from locked **20,000 FPS** (`0x11, 1, 1`) and **13,000 FPS candidate** (`0x1A, 1, 1`) down to Dynamic and 4 stock runtime mode tables.
+  2. **13,000 FPS 标签候选**（`0x1A, 0x01, 0x01`）：仅为源码映射标签；实际采样率、跟手度及功耗均未测量。
+  3. **动态字段候选**（`0x28, 0x03, 0x02`）：设备是否按手速动态变频及其策略均未验证。
+  4. **Factory-high 字段候选**（`0x14, 0x01, 0x01`）：仅为静态映射；与原厂参数是否一致及实际效果均未验证。
+  5. **运行时模式表候选 4 档**：源码列出以下四组值；是否与零售原厂模式一致、设备是否执行及各模式行为均未验证：固件高帧（`0x14, 0x02, 0x02`）、固件高 CPI（`0x25, 0x01, 0x01`）、固件模式 2（`0x28, 0x01, 0x01`）、固件低功耗（`0x28, 0x02, 0x01`）。
+- **使用建议**：目前没有真机采样率、延迟、功耗或游戏体验数据，因此不推荐选择任何候选档位。
+- **English**: Source maps eight candidate PAW3950 register triplets (`07:42`, `06:53`, `06:62`). Labels such as 20,000/13,000 FPS, Dynamic, and stock runtime modes are source-level interpretations only; actual capture rate, device acceptance, switching, latency, and power impact are **NOT VERIFIED**.
 
 ### 2.3 硬件移动同步 / Motion Sync（`0D:48` bit0，开 / 关）
-- **开了有什么用（ON）**: 传感器每次采样都对齐 USB/无线轮询节拍，慢速跟枪和横向微调的轨迹极其均匀平滑，消除采样与回报错位带来的微抖。
-- **关了有什么用（OFF）**: 传感器按自身自由频率出数，主机来查直接拿最新值，理论极限延迟少约半个轮询周期（本仓 v1.03.00 固件已默认关闭，仍可在 RazerConfig 里随时实时打开）。
+- **开关字段候选（ON）**：源码请求设置 `0D:48` bit0；设备是否接受、采样是否对齐轮询节拍、抖动与轨迹变化均未测量。
+- **关闭字段候选（OFF）**：源码映射关闭值；实际采样节奏、延迟差异及设备端默认状态均未验证。
 - **大白话体感**: 本机原生支持有线 8000Hz，8000Hz 下开启 Motion Sync 理论平均仅增加约 0.06ms（最坏 0.125ms），1000Hz 下平均约 0.5ms（最坏 1.0ms）。 追求跟枪稳就开，追求极限低延迟或习惯无同步原生手感就关。
 - **English**: Requests SPI sampling alignment to USB SOF / 2.4GHz RF polling (`0D:48` bit0). Device behavior, jitter, and end-to-end latency are **NOT VERIFIED**; half-period values are theoretical estimates.
 
