@@ -15,12 +15,15 @@
 
 ## 2. 功能详解（真实寄存器 + 全部档位 + 大白话手感 / Detailed Features）
 
+> **证据边界 / Evidence boundary**：以下功能描述仅反映源码与离线寄存器映射的设计意图；不证明实体设备已接受、功能已生效或性能已改善。所有真机刷写、读回、断电与恢复行为均为 `NOT VERIFIED`。
+
+
 ### 2.1 本仓库实际固件能力与 RAM 自动重放（炼狱蝰蛇 V3 有线版 · 00B2 · PAW3950 · v1.03.00）
-- **实际能力**: 刷入 v1.03.00 固件后**开机默认直接锁死 20,000 FPS 高帧率**（静态改写 06:6D 0x8F→0x98、06:53 0x03→0x02 并在初始化后置入 06:6E=0x80）且**开机默认关闭 Motion Sync**（0x2000B6C4 movs r0, #1→#0）；同时开放 0B:86 实时 SPI 读写（op=1/2/3/4）+ RAM 16 槽 USB 挂起/唤醒自动重放（不含硬件帧同步与 Flash 掉电持久化）。
+- **源码候选能力**：离线分析显示存在启动阶段的传感器寄存器修改与 0B:86 RAM 槽位候选路径；20,000 FPS、Motion Sync 状态、USB 挂起/唤醒重放及实体设备效果均未完成真机验证。
 - **配套驱动**: RazerConfig v1.0.7+（`DEV_SPI_ALLOW` 完整支持）。
-- **专业术语说明**: 通过离线二进制差分与 Thumb/ARM 机器码注入，在 MCU 的 HID 报告分派路径拦截 `0B:86` 私有子命令（op=1 写入并记入 RAM 槽位、op=2 读取、op=3 清空重放表、op=4 查询槽位数），并在传感器模式切换/初始化后按表自动重放（最多 16 槽）。配套回滚包恢复 100% 雷蛇原厂固件。
-- **大白话解释（断电边界）**: 刷完这版固件后，哪怕不开驱动，鼠标一插电就是 20,000 FPS + 关 Motion Sync。如果你又在 RazerConfig 里微调了其他寄存器（最多记住 16 条），电脑休眠唤醒、切换 DPI 或回报率都不会把设置冲掉；但如果彻底拔掉 USB 线重插，手动微调过的附加项会回到 v1.03.00 默认状态，打开 RazerConfig 点一下配置档即可一键恢复。
-- **English**: Adds a safe `0B:86` live SPI bridge (op=1/2/3/4) plus a 16-slot RAM replay table so your RazerConfig tweaks survive DPI/mode changes. Because settings live in RAM (not Flash), a full power cycle resets the sensor to defaults; re-apply your profile in RazerConfig in one click. Does not include Viper V3 Pro hardware Frame Sync.
+- **静态分析边界**：源码包含 0B:86 op=1/2/3/4 与 RAM 槽位重放候选路径；离线字节对照不能证明实体设备会重放。回滚候选的离线代码段匹配不等于真机可降级恢复。
+- **证据边界（RAM 候选）**：源码设计意图是在 RAM 中保存若干参数；USB 挂起/唤醒、DPI/回报率切换及断电后的实际状态均未完成真机验证，不作自动保持承诺。
+- **English**: Source contains a candidate `0B:86` SPI path and RAM replay logic. Device acceptance, actual polling rate, Motion Sync state, wake replay, and power-cycle behavior are **NOT VERIFIED**.
 
 ### 2.2 传感器扫描帧率预设 / PAW3950 Sensor FPS Presets（`07:42` + `06:53` + `06:62`，共 8 档）
 - **全部可选档位**: 本仓 v1.03.00 开机已默认锁定 20,000 FPS，仍可在 RazerConfig 中随时切换下列全部 8 个档位：
@@ -80,22 +83,11 @@
 - **大白话体感**: 本机为有线供电，完全不用担心续航问题，FPS 玩家建议直接开启禁用休眠，彻底杜绝架枪静止后首帧唤醒迟滞。
 - **English**: Sets `00:40` bit7 to prevent entering low-power Rest states, eliminating first-frame wake latency after holding an angle.
 
-## 3. 使用说明与安全回滚 / Usage & Safe Rollback Guide
+## 3. 离线构建与验证边界 / Offline Build & Validation Boundary
 
-### 中文离线构建与安全回滚步骤
-1. 本仓库遵循零专有文件分发原则，**不提供预打包 EXE**。请先从雷蛇官方支持页下载原版 `DeathAdderV3_00B2_FirmwareUpdater_v1.02.00_r1.exe`。
-2. **关闭所有鼠标软件并直连主板**：刷写前请先完全退出 **Razer Synapse（雷云）**、**RazerConfig** 以及其他所有鼠标控制软件，避免占用 USB HID 通道；将鼠标直连电脑主板后置 USB 口（不要经过不稳定拓展坞）。
-3. **完成鼠标本体更新**：本型号为有线单设备（无无线接收器），点击更新等待进度条走完 **1% → 100%**，刷写过程中切勿拔线或断电。
-4. **刷完直接关闭即可**：进度条走完 **1% → 100%** 并自动重启后，**无论界面显示「更新完成」还是重新退回「需要更新。」，都直接关闭更新器即可继续使用**（Unlock 包已同步更新内部版本号，正常应显示「更新完成」；**Rollback 官方回滚包**为保持原厂代码未改内部版本号，刷完退回「需要更新。」属正常现象）。
-5. **验证与使用**：打开配套轻量驱动 **RazerConfig**（https://github.com/qimosakuyu/RazerConfig），修改任意高级传感器项并点击「应用」，看到底部提示「已回读确认」即代表解锁固件已生效（切勿仅凭固件版本号判断是否刷成功）。
-6. **一键回滚官方原厂**：任何时候想恢复原厂固件，关闭所有鼠标软件后运行配套的 `Rollback` / `StockRollback` 官方回滚包，同样只刷鼠标端，进度走到 100% 重启后关闭更新器即可刷回离线校验一致的官方代码段（实机是否允许降级及恢复需自行验证）。
+> **仅限离线研究 / Offline research only**：本仓库没有独立真机刷写、功能读回、20K 帧率、Motion Sync、RAM 重放、断电或官方恢复验收。生成的 Unlock/Rollback 文件均为离线研究候选，不是经验证的设备更新器。
+> **不要运行候选 EXE，不要连接设备刷写、降级或恢复，不要执行 USB/HID 写操作。**
+> Do not run generated candidates or use them to flash, downgrade, recover, or write to USB/HID devices.
 
-### English Offline Build & Safe Rollback Guide
-1. Following our zero-vendor-binary policy, **no pre-built EXE is distributed in Releases**. Download the official `DeathAdderV3_00B2_FirmwareUpdater_v1.02.00_r1.exe` from Razer Support first.
-2. **Close all mouse software & connect directly**: Fully exit **Razer Synapse**, **RazerConfig**, and any other mouse utilities before flashing; plug the mouse directly into a motherboard rear USB port (avoid unstable USB hubs).
-3. **Update the mouse**: This is a wired single-device mouse (no wireless dongle). Click Update and wait for **1% → 100%** to finish; never unplug during flashing.
-4. **Close the updater once 100% finishes**: After progress runs **1% → 100%** and the mouse reboots, **close the updater regardless of whether it says "Update Complete" or loops back to "Update Required"** (The Unlock build bumps internal version bytes and should show "Update Complete"; the **Rollback** package keeps unmodified stock version bytes, so looping back to "Update Required" after rollback is normal.)
-5. **Verify & configure**: Open **RazerConfig** (https://github.com/qimosakuyu/RazerConfig), apply an advanced sensor setting, and confirm readback verification succeeds (do not rely on the displayed firmware version alone).
-6. **Stock Rollback**: To write offline-verified stock firmware sections (real-hardware downgrade/rollback unverified) at any time, close all mouse software, run the companion `Rollback` / `StockRollback` updater for the mouse only, and close the updater once 100% completes and the mouse reboots.
-
-> **验证说明 / Verification Notice**: 所有构建、反汇编/模拟测试及校验均在离线环境完成；未标注实机验证的版本默认 `physical_confirmation: false`，刷机前请务必保留对应官方回滚包。 / All builds, emulation tests, and checksum audits are performed offline; unless explicitly stated otherwise, `physical_confirmation: false`—always keep the stock rollback package on hand.
+- 允许范围：源码阅读、离线构建、静态分析、模拟测试、文件完整性与 SHA-256 校验。
+- NOT VERIFIED：设备是否接受候选包、实际 USB 报告率、传感器行为、设备识别、RAM 重放及官方回滚效果。
