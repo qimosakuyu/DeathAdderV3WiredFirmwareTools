@@ -25,7 +25,7 @@ import re
 import struct
 import zipfile
 from pathlib import Path
-from output_guard import ensure_new_output
+from output_guard import ensure_new_output, create_owned_temp, cleanup_owned_temp
 
 FW_MAJOR = 1
 FW_MINOR = 3
@@ -732,11 +732,9 @@ def build_dav3_v10300(official_path: Path, output_path: Path, force: bool = Fals
     struct.pack_into("<I", new_exe, csum_off, calc_pe_checksum(new_exe))
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    tmp_path = output_path.with_name(f".{output_path.name}.{os.getpid()}.tmp")
-    created_tmp = False
+    tmp_path, tmp_stream, tmp_identity = create_owned_temp(output_path)
     try:
-        with tmp_path.open("xb") as f:
-            created_tmp = True
+        with tmp_stream as f:
             f.write(new_exe)
             f.flush()
             os.fsync(f.fileno())
@@ -767,11 +765,7 @@ def build_dav3_v10300(official_path: Path, output_path: Path, force: bool = Fals
             tmp_path.unlink()
         created_tmp = False
     finally:
-        if created_tmp and tmp_path.exists():
-            try:
-                tmp_path.unlink()
-            except OSError:
-                pass
+        cleanup_owned_temp(tmp_path, tmp_identity)
 
     return {
         "output": str(output_path),
