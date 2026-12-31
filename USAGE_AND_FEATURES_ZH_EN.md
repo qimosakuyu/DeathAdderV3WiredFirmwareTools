@@ -20,7 +20,7 @@
 
 ### 2.1 本仓库实际固件能力与 RAM 自动重放（炼狱蝰蛇 V3 有线版 · 00B2 · PAW3950 · v1.03.00）
 - **源码候选能力**：离线分析显示存在启动阶段的传感器寄存器修改与 0B:86 RAM 槽位候选路径；20,000 FPS、Motion Sync 状态、USB 挂起/唤醒重放及实体设备效果均未完成真机验证。
-- **配套驱动**: RazerConfig v1.0.7+（`DEV_SPI_ALLOW` 完整支持）。
+- **配套驱动源码路径**：RazerConfig 包含 `DEV_SPI_ALLOW` 设备分支；本型号识别、命令接受与硬件功能效果尚未完成真机验证。
 - **静态分析边界**：源码包含 0B:86 op=1/2/3/4 与 RAM 槽位重放候选路径；离线字节对照不能证明实体设备会重放。回滚候选的离线代码段匹配不等于真机可降级恢复。
 - **证据边界（RAM 候选）**：源码设计意图是在 RAM 中保存若干参数；USB 挂起/唤醒、DPI/回报率切换及断电后的实际状态均未完成真机验证，不作自动保持承诺。
 - **English**: Source contains a candidate `0B:86` SPI path and RAM replay logic. Device acceptance, actual polling rate, Motion Sync state, wake replay, and power-cycle behavior are **NOT VERIFIED**.
@@ -69,7 +69,7 @@
   2. **轻度（原厂）**（`0x80`）：原厂轻微高 DPI 平滑。
   3. **中度（Medium）**（`0x81`）：中等滤波强度，压制高 DPI 光学噪点。
   4. **重度（Heavy）**（`0x82`）：强滤波平滑，适合极高 DPI（6400+）下消除光标锯齿抖动，但会引入一定多帧平滑滞后。
-- **大白话体感**: 不是简单的一刀切开/关，而是 4 档可调。日常 400/800/1600/3200 DPI 打游戏直接选 **全关 Raw** 最干脆。
+- **大白话说明**：源码映射 Raw/Light/Medium/Heavy 四组候选值；不同 DPI 下的滤波行为、抖动变化和端到端延迟均未实测，不提供档位或游戏场景推荐。
 - **English**: 4-step high-DPI ripple/smoothing filter (`0D:4F` mask `0x83`): **Off / Raw** (`0x00`), **Light / Stock** (`0x80`), **Medium** (`0x81`), and **Heavy** (`0x82`).
 
 ### 2.8 直线修正 / Angle Snapping（`00:56`，开 `0x0D` / 关 `0x00`）
