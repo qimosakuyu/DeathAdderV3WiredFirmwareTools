@@ -81,3 +81,14 @@ py -3 -B .\apply_firmware_patch.py ".\DeathAdderV3-Wired-00B2-v1.03.00-r4-patche
 <!-- LEGAL-NOTICE:END -->
 
 > **代码洞边界说明 / Code-Cave Headroom**：`build_dav3_v10300.py` 在 `0x2000DC32..0x2000DE00` 占用 462 B / 463 B（含 1 B 对齐填充，**剩余空间 0 B / exact fit**），新增逻辑前需先缩减或重排布局。
+
+## 有线帧同步晚读预览 / Wired SOF Late-Read (Experimental Preview)
+
+- **功能说明**：新增有线 USB 帧同步晚读实验补丁（源码：`纯 Python 离线预览补丁脚本`），在有线模式下对齐 USB 主机轮询/取数节拍进行晚读以降低传输抖动；不影响原有 `0B:86` 通道。
+- **离线构包与自检**：将环境变量 `RAZER_OFFICIAL_DIR` 指向你本地存放雷蛇官方升级包的目录后运行：
+  ```powershell
+  $env:RAZER_OFFICIAL_DIR = "<你的官方升级包目录>"
+  python test_dav3_sync_preview.py
+  python build_dav3_sync_preview.py
+  ```
+- **验证边界（未真机实刷）**：离线回归测试已全部通过（`6/6 PASS`），但当前状态为 **`physical_flash_verified = false`**（仅完成离线模拟与构包校验，**尚未经过真机刷写验证**）。请勿用于唯一主力鼠标，刷写风险自担。
